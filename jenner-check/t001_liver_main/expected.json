@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-02T05:01:59.084068Z",
+  "_captured_run_id": "r_2f18dd24bdb34f41858053b9b42abb80",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.LIVER has 40 observations and 21 variables.",
+    "NOTE: The data set WORK.LIVERDATA has 40 observations and 20 variables.",
+    "NOTE: Renaming variable bili to Bilirubin."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_liver_main",
+  "source_file": "BS2_Project_1/main.sas",
+  "source_blob_sha": "460c064f202b43e544bcb10fd2302f8a98d79822",
+  "source_commit": "b7c8f737dafa59fcd007db1deca3381326b0aeed",
+  "notes": "Liver treatment-group analysis; liver.txt is not in the repo so the import step reads a 40-row inline sample with the same columns; the PROC EXPORT to xlsx is omitted; all analysis steps unchanged."
+}

@@ -1,0 +1,366 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Import .txt file as 'Liver' -- liver.txt is not in the repo, so a small
+5             delimited sample with the same columns is read from inline lines instead */
+6          data Liver;
+7          	infile datalines dlm = " " truncover;
+8          	input VAR1 $ treatmnt age albumin alkphos ascites bili cholest $ edema edmadj hepmeg
+9          	      obstime platelet $ protime sex sgot spiders stage status triglyc $ urinecu;
+10         	datalines;
+51         ;
+52         run;
+NOTE: DATA WORK.LIVER
+
+NOTE: Processing inline DATALINES (40 lines)
+
+NOTE: The data set WORK.LIVER has 40 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+53
+54         /* Show the contents of the data before cleaning */
+55         proc contents data = Liver;
+56         	run;
+NOTE: PROC CONTENTS data=WORK.LIVER
+
+57
+58         /* _____CLEANING THE DATA_____ */
+59         data LiverData;
+60         	set Liver;
+61         		where not missing(treatmnt); /* Rid any data that does not have a treatment group */
+62
+63         	/* Change 'cholest', 'platelet', and 'triglyc' from CHAR to NUM type */
+64         	cholest2 = cholest + 0;
+65         	platelet2 = platelet + 0;
+66         	triglyc2 = triglyc + 0;
+67
+68         	/* Delete VAR1, an empty variable, and old CHAR variables */
+69         	drop VAR1;
+70         	drop cholest;
+71         	drop platelet;
+72         	drop triglyc;
+73
+74         run;
+NOTE: DATA WORK.LIVERDATA
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      64:13   65:14   66:13
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      6 at 64:21
+
+NOTE: There were 40 observations read from the data set WORK.LIVER.
+      WHERE  not MISSING(treatmnt);
+NOTE: The data set WORK.LIVERDATA has 40 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+75
+76         /* Rename variables for a cleaner look/understanding */
+77         proc datasets;
+78         	modify LiverData;
+79
+80         	rename age = Age;
+81         	rename albumin = Albumin;
+82         	rename alkphos = Alkaline_Phosphatase;
+83         	rename ascites = Ascites_Presence;
+84         	rename bili = Bilirubin;
+85         	rename cholest2 = Cholesterol;
+86         	rename edema = Edema_Presence;
+87         	rename edmadj = Edema_Graded;
+88         	rename hepmeg = Hepatomegaly_Presence;
+89         	rename obstime = Observation_Time;
+90         	rename platelet2 = Platelet_Count;
+91         	rename protime = Prothrombin_Time;
+92         	rename sex = Sex;
+93         	rename sgot = SGOT;
+94         	rename spiders = Spider_Angiomata_Presence;
+95         	rename stage = Stage;
+96         	rename status = Status;
+97         	rename treatmnt = Treatment;
+98         	rename triglyc2 = Triglycerides;
+99         	rename urinecu = Urine_Copper;
+100        run;
+101
+102        /* Show the contents of the cleaned data */
+103        proc contents data = LiverData;
+NOTE: PROC DATASETS library=WORK
+
+NOTE: 
+                       Directory
+
+       Libref             WORK
+       Engine             PARQUET
+       Physical Name      /tmp/work/r_2f18dd24bdb34f41858053b9b42abb80/work/59ae715c-6cf3-4811-b6e2-00b1d05e65f9
+
+       #    Name                             Member Type
+       ----------------------------------------------------
+       1    LIVER                            DATA
+       2    LIVERDATA                        DATA
+
+NOTE: Renaming variable age to Age.
+NOTE: Renaming variable albumin to Albumin.
+NOTE: Renaming variable alkphos to Alkaline_Phosphatase.
+NOTE: Renaming variable ascites to Ascites_Presence.
+NOTE: Renaming variable bili to Bilirubin.
+NOTE: Renaming variable cholest2 to Cholesterol.
+NOTE: Renaming variable edema to Edema_Presence.
+NOTE: Renaming variable edmadj to Edema_Graded.
+NOTE: Renaming variable hepmeg to Hepatomegaly_Presence.
+NOTE: Renaming variable obstime to Observation_Time.
+NOTE: Renaming variable platelet2 to Platelet_Count.
+NOTE: Renaming variable protime to Prothrombin_Time.
+NOTE: Renaming variable sex to Sex.
+NOTE: Renaming variable sgot to SGOT.
+NOTE: Renaming variable spiders to Spider_Angiomata_Presence.
+NOTE: Renaming variable stage to Stage.
+NOTE: Renaming variable status to Status.
+NOTE: Renaming variable treatmnt to Treatment.
+NOTE: Renaming variable triglyc2 to Triglycerides.
+NOTE: Renaming variable urinecu to Urine_Copper.
+NOTE: MODIFY was successful for WORK.LIVERDATA.DATA.
+104        	run;
+NOTE: PROC CONTENTS data=WORK.LIVERDATA
+
+105
+106        /* Print the table of the cleaned data */
+107        proc print data = LiverData;
+108        	run;
+NOTE: PROC PRINT data=WORK.LIVERDATA
+
+NOTE: PROC PRINT completed: 40 observations printed, 20 variables
+
+NOTE: There were 40 observations read from the data set WORK.LIVERDATA.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+109
+110        /* Wilcoxon Rank Sum Test for continuous variables based on Treatment */
+111        proc npar1way data = LiverData wilcoxon;
+112        	class Treatment;
+113        	var Age;
+114        	var Albumin;
+115        	var Alkaline_Phosphatase;
+116        	var Bilirubin;
+117        	var Cholesterol;
+118        	var Observation_Time;
+119        	var Platelet_Count;
+120        	var Prothrombin_Time;
+121        	var SGOT;
+122        	var Triglycerides;
+123        	var Urine_Copper;
+124        run;
+NOTE: PROC NPAR1WAY data=WORK.LIVERDATA
+
+125
+126        /* Testing Normality for all variables */
+127        proc univariate data = LiverData normal alpha = 0.05;
+128
+129        	*class Treatment;
+130
+131        	var Age;
+132        	var Albumin;
+133        	var Alkaline_Phosphatase;
+134        	var Bilirubin;
+135        	var Cholesterol;
+136        	var Observation_Time;
+137        	var Platelet_Count;
+138        	var Prothrombin_Time;
+139        	var SGOT;
+140        	var Triglycerides;
+141        	var Urine_Copper;
+142
+143        	*histogram Age / normal;
+144        	*histogram Albumin / normal;
+145        	*histogram Alkaline_Phosphatase / normal;
+146        	*histogram Bilirubin / normal;
+147        	*histogram Cholesterol / normal;
+148        	*histogram Observation_Time / normal;
+149        	*histogram Platelet_Count / normal;
+150        	*histogram Prothrombin_Time / normal;
+151        	*histogram SGOT / normal;
+152        	*histogram Triglycerides / normal;
+153        	*histogram Urine_Copper / normal;
+154
+155        run;
+NOTE: PROC UNIVARIATE
+156
+157        /* Vertical Box Plot for Bilirubin Levels by Treatment group */
+158        proc sgplot data = LiverData;
+159        	title "Bilirubin Levels by Treatment Group";
+160        	vbox Bilirubin / category = Treatment;
+161        	yaxis label = "Bilirubin Level";
+162        run;
+NOTE: PROC SGPLOT data=WORK.LIVERDATA
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg
+163
+164        /* Vertical Bar for the presence of Hepatomegaly by Treatment group */
+165        proc sgplot data = LiverData;
+166        	title 'Hepatomegaly Presence by Treatment Group';
+167        	vbar Hepatomegaly_Presence / group = Treatment groupdisplay = cluster ;
+168        	xaxis values = ("0" "1") valuesdisplay=("Not Present" "Present") label="Presence of Hepatomegaly";
+169        run;
+NOTE: PROC SGPLOT data=WORK.LIVERDATA
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot1.svg
+170
+171        /* Graphics for Linear Regression with Bilirubin and Hepatomegaly_Presence */
+172        proc reg data = LiverData;
+173        	model Bilirubin = Treatment / clb;
+174        run;
+175
+176        /* Show the mean, min, max, std dev for all continuous variables */
+177        proc means data = LiverData;
+NOTE: PROC REG data=WORK.LIVERDATA
+
+NOTE: PROC REG: processed 1 job(s) in batch
+178        	class Treatment; /* Comment out this line to test for all, not by Treatment group */
+179        	var Age;
+180        	var Albumin;
+181        	var Alkaline_Phosphatase;
+182        	var Bilirubin;
+183        	var Cholesterol;
+184        	var Observation_Time;
+185        	var Platelet_Count;
+186        	var Prothrombin_Time;
+187        	var SGOT;
+188        	var Triglycerides;
+189        	var Urine_Copper;
+190        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+191
+192        /* Testing for OR and 95% CI for categorical variables */
+193        proc freq data = LiverData;
+194        	table Sex * Treatment / or;
+195        	table Ascites_Presence * Treatment / or;
+196        	table Edema_Presence * Treatment / or;
+197        	table Hepatomegaly_Presence * Treatment / or;
+198        	table Spider_Angiomata_Presence * Treatment / or;
+199        	table Status * Treatment / or;
+200        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+201
+202        /* Chi-Square Tests for Categorical variables by Treatment */
+203        proc freq data = LiverData;
+204        	table Sex * Treatment / chisq;
+205        	table Stage * Treatment / chisq;
+206        	table Ascites_Presence * Treatment / chisq;
+207        	table Edema_Presence * Treatment / chisq;
+208        	table Edema_Graded * Treatment / chisq;
+209        	table Hepatomegaly_Presence * Treatment / chisq;
+210        	table Spider_Angiomata_Presence * Treatment / chisq;
+211        	table Status * Treatment / chisq;
+212        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+213
+214        /* Graphics for Linear Regression with Bilirubin and Hepatomegaly_Presence */
+215        proc reg data = LiverData;
+216        	model Bilirubin = Hepatomegaly_Presence / clb;
+217        run;
+218
+219        /* LOG TIME -------- QUESTION 7*/
+220
+221        /* New data set containing log transformed Bilirubin data */
+222        data LogBiliData;
+NOTE: PROC REG data=WORK.LIVERDATA
+
+NOTE: PROC REG: processed 1 job(s) in batch
+223        	set LiverData;
+224        	LogBili = log(Bilirubin);
+225        run;
+NOTE: DATA WORK.LOGBILIDATA
+
+
+NOTE: There were 40 observations read from the data set WORK.LIVERDATA.
+NOTE: The data set WORK.LOGBILIDATA has 40 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+226
+227        /* Use Wilxocon test to check p-value and normality */
+228        proc npar1way data = LogBiliData wilcoxon;
+229        	class Treatment;
+230        	var LogBili;
+231        run;
+NOTE: PROC NPAR1WAY data=WORK.LOGBILIDATA
+
+232
+233        /* Descriptive statistics for LogBili | log(Bilirubin) based on Treatment */
+234        proc means data = LogBiliData;
+235        	class Treatment;
+236        	var LogBili;
+237        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+238
+239        /* Descriptive statistics for LogBili | log(Bilirubin) for all subjects */
+240        proc means data = LogBiliData;
+241        	var LogBili;
+242        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+243
+244        /* Distrubution of log(Bilirubin) */
+245        proc univariate data = LogBiliData normal;
+246        	class Treatment;
+247        	var LogBili;
+248        	histogram LogBili / normal;
+249        run;
+NOTE: PROC UNIVARIATE
+NOTE: ODS plot written: ./ods_output/univariate_histogram_logbili.svg
+250
+251        /* Vertical Box Plot for the Logarithmic Bilirubin Levels by Treatment group */
+252        proc sgplot data = LogBiliData;
+253        	title "Logarithmic Bilirubin Levels by Treatment Group";
+254        	vbox LogBili / category = Treatment;
+255        	yaxis label="log(Bilirubin Level)";
+256        run;
+NOTE: PROC SGPLOT data=WORK.LOGBILIDATA
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot2.svg
+257
+258        /* Graphics for Linear Regression LogBili and Hepatomegaly_Presence */
+259        proc reg data = LogBiliData;
+260        	model LogBili = Hepatomegaly_Presence / clb;
+261        run;
+262
+263        /* T-Tests for continuous variables based on Treatment group
+264        	to inspect significant differences, if any */
+265        proc ttest data = LiverData alpha = 0.05;
+NOTE: PROC REG data=WORK.LOGBILIDATA
+
+NOTE: PROC REG: processed 1 job(s) in batch
+266        	class Treatment;
+267        	var Age;
+268        	var Albumin;
+269        	var Alkaline_Phosphatase;
+270        	var Bilirubin;
+271        	var Cholesterol;
+272        	var Observation_Time;
+273        	var Platelet_Count;
+274        	var Prothrombin_Time;
+275        	var SGOT;
+276        	var Triglycerides;
+277        	var Urine_Copper;
+278        run;
+NOTE: PROC TTEST data=WORK.LIVERDATA
+
+NOTE: ODS plot written: ./ods_output/ttest_summarypanel.svg
+NOTE: ODS plot written: ./ods_output/ttest_qqplot.svg
+NOTE: PROC TTEST ODS Graphics generated.
+NOTE: PROC TTEST statement used.
+NOTE: ODS plot written: ./ods_output/reg_diagnostics.svg
+NOTE: ODS plot written: ./ods_output/reg_residuals.svg
+NOTE: ODS plot written: ./ods_output/reg_fitplot.svg
+NOTE: ODS plot written: ./ods_output/reg_diagnostics1.svg
+NOTE: ODS plot written: ./ods_output/reg_residuals1.svg
+NOTE: ODS plot written: ./ods_output/reg_fitplot1.svg
+NOTE: ODS plot written: ./ods_output/reg_diagnostics2.svg
+NOTE: ODS plot written: ./ods_output/reg_residuals2.svg
+NOTE: ODS plot written: ./ods_output/reg_fitplot2.svg
